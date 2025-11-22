@@ -17,7 +17,6 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLoginBinding
     private lateinit var sessionManager: SessionManager
     private val apiService: ApiService by lazy {
-        // CORRECCIÓN DEFINITIVA: El login DEBE usar el authService
         ApiService.createAuthService()
     }
 
@@ -25,8 +24,6 @@ class LoginActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        // No usamos el supportActionBar aquí para que no se vea el título por defecto de la app
 
         sessionManager = SessionManager(this)
 
@@ -42,9 +39,7 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.tvRegister.setOnClickListener {
-            // TODO: Create RegisterActivity if it doesn't exist
-            // startActivity(Intent(this, RegisterActivity::class.java))
-            Toast.makeText(this, "Ir a la pantalla de registro", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, CreateUserActivity::class.java))
         }
     }
 
@@ -56,32 +51,32 @@ class LoginActivity : AppCompatActivity() {
 
                 if (response.isSuccessful && response.body() != null) {
                     val loginResponse = response.body()!!
+
+                    // --- COMPROBACIÓN DE USUARIO BLOQUEADO ---
+                    if (loginResponse.user.status.equals("bloqueado", ignoreCase = true)) {
+                        Toast.makeText(this@LoginActivity, "Tu cuenta ha sido bloqueada.", Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+
                     sessionManager.saveToken(loginResponse.authToken)
                     sessionManager.saveUserId(loginResponse.user.id)
+                    sessionManager.saveRole(loginResponse.user.rol ?: "cliente")
 
-                    val userRole = loginResponse.user.rol
-                    if (userRole != null) {
-                        sessionManager.saveRole(userRole)
-
-                        when (userRole.lowercase()) {
-                            "admin" -> {
-                                val intent = Intent(this@LoginActivity, AdminActivity::class.java)
-                                startActivity(intent)
-                                finish()
-                            }
-                            "cliente" -> {
-                                val intent = Intent(this@LoginActivity, ProductListActivity::class.java)
-                                startActivity(intent)
-                                finish()
-                            }
-                            else -> {
-                                Log.e("LoginActivity", "Rol desconocido: $userRole")
-                                Toast.makeText(this@LoginActivity, "Rol de usuario no reconocido", Toast.LENGTH_LONG).show()
-                            }
+                    when (loginResponse.user.rol?.lowercase()) {
+                        "admin" -> {
+                            val intent = Intent(this@LoginActivity, AdminActivity::class.java)
+                            startActivity(intent)
+                            finish()
                         }
-                    } else {
-                        Log.e("LoginActivity", "El rol del usuario es nulo.")
-                        Toast.makeText(this@LoginActivity, "Error: El usuario no tiene un rol asignado.", Toast.LENGTH_LONG).show()
+                        "cliente" -> {
+                            val intent = Intent(this@LoginActivity, ProductListActivity::class.java)
+                            startActivity(intent)
+                            finish()
+                        }
+                        else -> {
+                            Log.e("LoginActivity", "Rol desconocido: ${loginResponse.user.rol}")
+                            Toast.makeText(this@LoginActivity, "Rol de usuario no reconocido", Toast.LENGTH_LONG).show()
+                        }
                     }
 
                 } else {

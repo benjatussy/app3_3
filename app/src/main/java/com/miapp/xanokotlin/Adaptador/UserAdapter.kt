@@ -1,5 +1,6 @@
 package com.miapp.xanokotlin.Adaptador
 
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,7 +10,8 @@ import com.miapp.xanokotlin.model.User
 
 class UserAdapter(
     private var users: List<User>,
-    private val onEditClick: (User) -> Unit
+    private val onEditClick: (User) -> Unit,
+    private val onToggleBlockClick: (User) -> Unit // <-- Restaurado
 ) : RecyclerView.Adapter<UserAdapter.UserViewHolder>() {
 
     inner class UserViewHolder(private val binding: ItemUserBinding) : RecyclerView.ViewHolder(binding.root) {
@@ -20,7 +22,17 @@ class UserAdapter(
             binding.tvUserStatus.text = "Estado: ${user.status}"
 
             binding.btnEditUser.setOnClickListener { onEditClick(user) }
-            binding.btnToggleBlock.visibility = View.GONE 
+            binding.btnToggleBlock.setOnClickListener { onToggleBlockClick(user) }
+
+            // --- Lógica de UI restaurada ---
+            binding.btnToggleBlock.visibility = View.VISIBLE
+            if (user.status.equals("bloqueado", ignoreCase = true)) {
+                binding.btnToggleBlock.text = "Desbloquear"
+                binding.btnToggleBlock.setTextColor(Color.GREEN)
+            } else {
+                binding.btnToggleBlock.text = "Bloquear"
+                binding.btnToggleBlock.setTextColor(Color.RED)
+            }
         }
     }
 

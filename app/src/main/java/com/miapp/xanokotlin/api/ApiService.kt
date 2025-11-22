@@ -31,9 +31,16 @@ interface ApiService {
     @DELETE("user/{user_id}")
     suspend fun deleteUser(@Header("Authorization") token: String, @Path("user_id") userId: Int): Response<Unit>
 
+    @PATCH("user/status/{user_id}") // <-- Endpoint de tu imagen
+    suspend fun updateUserStatus(
+        @Header("Authorization") token: String,
+        @Path("user_id") userId: Int,
+        @Body status: Map<String, String>
+    ): Response<User>
+
     // --- PRODUCTS --- //
     @GET("shirt")
-    suspend fun getProducts(@Header("Authorization") token: String): Response<List<Product>> // <-- CORRECCIÓN: Token restaurado
+    suspend fun getProducts(@Header("Authorization") token: String): Response<List<Product>>
 
     @GET("shirt/{id}")
     suspend fun getProduct(@Path("id") id: Int): Response<Product>
