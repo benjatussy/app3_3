@@ -16,8 +16,8 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var binding: ActivityProfileBinding
     private lateinit var sessionManager: SessionManager
     private val apiService: ApiService by lazy {
-        // CORRECCIÓN: Volviendo a usar el Product Service, como probablemente estaba antes.
-        ApiService.createProductService()
+        // CORRECCIÓN DEFINITIVA: El perfil DEBE usar el authService
+        ApiService.createAuthService()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

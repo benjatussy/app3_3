@@ -16,7 +16,8 @@ class LoginActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityLoginBinding
     private lateinit var sessionManager: SessionManager
-    private val authApiService: ApiService by lazy {
+    private val apiService: ApiService by lazy {
+        // CORRECCIÓN DEFINITIVA: El login DEBE usar el authService
         ApiService.createAuthService()
     }
 
@@ -25,7 +26,7 @@ class LoginActivity : AppCompatActivity() {
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        supportActionBar?.title = "FutPlayers"
+        // No usamos el supportActionBar aquí para que no se vea el título por defecto de la app
 
         sessionManager = SessionManager(this)
 
@@ -51,7 +52,7 @@ class LoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val request = LoginRequest(email, password)
-                val response = authApiService.loginUsuario(request)
+                val response = apiService.loginUsuario(request)
 
                 if (response.isSuccessful && response.body() != null) {
                     val loginResponse = response.body()!!

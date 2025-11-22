@@ -20,7 +20,6 @@ class UserAdapter(
             binding.tvUserStatus.text = "Estado: ${user.status}"
 
             binding.btnEditUser.setOnClickListener { onEditClick(user) }
-            // Se elimina la lógica de bloqueo de este adaptador
             binding.btnToggleBlock.visibility = View.GONE 
         }
     }

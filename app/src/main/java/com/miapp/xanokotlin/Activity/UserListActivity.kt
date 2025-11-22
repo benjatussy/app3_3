@@ -31,6 +31,17 @@ class UserListActivity : AppCompatActivity() {
         sessionManager = SessionManager(this)
         setupRecyclerView()
         loadUsers()
+
+        // CORRECCIÓN: Volviendo a añadir el listener del botón
+        binding.fabAddUser.setOnClickListener {
+            startActivity(Intent(this, CreateUserActivity::class.java))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Recargar la lista de usuarios por si se ha creado uno nuevo
+        loadUsers()
     }
 
     private fun setupRecyclerView() {

@@ -33,7 +33,7 @@ interface ApiService {
 
     // --- PRODUCTS --- //
     @GET("shirt")
-    suspend fun getProducts(@Header("Authorization") token: String): Response<List<Product>>
+    suspend fun getProducts(@Header("Authorization") token: String): Response<List<Product>> // <-- CORRECCIÓN: Token restaurado
 
     @GET("shirt/{id}")
     suspend fun getProduct(@Path("id") id: Int): Response<Product>
