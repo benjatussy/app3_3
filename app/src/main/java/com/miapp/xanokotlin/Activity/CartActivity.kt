@@ -10,8 +10,7 @@ import com.miapp.xanokotlin.Adaptador.ProductAdapter
 import com.miapp.xanokotlin.SessionManager
 import com.miapp.xanokotlin.api.ApiService
 import com.miapp.xanokotlin.databinding.ActivityCartBinding
-import com.miapp.xanokotlin.model.CartItem
-import com.miapp.xanokotlin.model.Product
+import com.miapp.xanokotlin.model.*
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
@@ -23,6 +22,8 @@ class CartActivity : AppCompatActivity() {
     private lateinit var sessionManager: SessionManager
     private val productService: ApiService by lazy { ApiService.createProductService() }
     private val authService: ApiService by lazy { ApiService.createAuthService() }
+
+    private var cartItems: List<CartItem> = emptyList()
     private var finalCartProducts: List<Product> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,12 +47,61 @@ class CartActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         binding.btnFinalPay.setOnClickListener {
-            if (finalCartProducts.isNotEmpty()) {
-                // Note: This total doesn't account for quantity yet. We'll fix this.
-                val total = finalCartProducts.sumOf { it.price }
-                Toast.makeText(this, "Pago realizado por un total de $${String.format("%.2f", total)}", Toast.LENGTH_LONG).show()
-            } else {
-                Toast.makeText(this, "Tu carrito está vacío", Toast.LENGTH_SHORT).show()
+            createOrder()
+        }
+    }
+
+    private fun createOrder() {
+        val token = sessionManager.getToken()
+        if (token == null) {
+            Toast.makeText(this, "Error de autenticación", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (cartItems.isEmpty()) {
+            Toast.makeText(this, "Tu carrito está vacío", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        lifecycleScope.launch {
+            try {
+                val profileResponse = authService.getProfile("Bearer $token")
+                if (!profileResponse.isSuccessful || profileResponse.body() == null) {
+                    Toast.makeText(this@CartActivity, "No se pudo obtener el perfil del usuario", Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                val userId = profileResponse.body()!!.id
+
+                // Calculate total price
+                val productMap = finalCartProducts.associateBy { it.id }
+                val total = cartItems.sumOf { cartItem ->
+                    val product = productMap[cartItem.shirtId]
+                    (product?.price ?: 0.0) * cartItem.quantity
+                }
+
+                val orderRequest = CreateOrderRequest(
+                    userId = userId,
+                    total = total,
+                    status = "pendiente"
+                )
+
+                val orderResponse = productService.createOrder("Bearer $token", orderRequest)
+
+                if (orderResponse.isSuccessful) {
+                    Toast.makeText(this@CartActivity, "¡Pedido realizado con éxito!", Toast.LENGTH_LONG).show()
+                    cartItems = emptyList()
+                    finalCartProducts = emptyList()
+                    adapter.updateProducts(emptyList())
+                    updateTotal()
+                } else {
+                    val errorBody = orderResponse.errorBody()?.string()
+                    Log.e("CartActivity", "Error al crear el pedido: ${orderResponse.code()} - $errorBody")
+                    Toast.makeText(this@CartActivity, "Error al crear el pedido", Toast.LENGTH_SHORT).show()
+                }
+
+            } catch (e: Exception) {
+                Log.e("CartActivity", "Excepción al crear el pedido", e)
+                Toast.makeText(this@CartActivity, "Error de conexión: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -65,24 +115,24 @@ class CartActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                // 1. Fetch the list of basic CartItems (shirt_id, quantity)
                 val cartItemsResponse = productService.getCartItems("Bearer $token")
                 if (cartItemsResponse.isSuccessful && cartItemsResponse.body() != null) {
-                    val cartItems = cartItemsResponse.body()!!
+                    cartItems = cartItemsResponse.body()!!
+
                     if (cartItems.isEmpty()) {
                         Toast.makeText(this@CartActivity, "Tu carrito está vacío", Toast.LENGTH_SHORT).show()
+                        finalCartProducts = emptyList()
+                        adapter.updateProducts(emptyList())
+                        updateTotal()
                         return@launch
                     }
 
-                    // 2. For each CartItem, fetch its full Product details concurrently
                     val productDetailsJobs = cartItems.map { cartItem ->
-                        async { productService.getProduct(cartItem.shirtId) } 
+                        async { productService.getProduct(cartItem.shirtId) }
                     }
-                    
-                    // 3. Wait for all product detail calls to complete
+
                     val productDetailResponses = productDetailsJobs.awaitAll()
 
-                    // 4. Create the final list of full Product objects
                     finalCartProducts = productDetailResponses.mapNotNull { response ->
                         if (response.isSuccessful) response.body() else null
                     }
@@ -103,12 +153,14 @@ class CartActivity : AppCompatActivity() {
     }
 
     private fun updateTotal() {
-        if (finalCartProducts.isNotEmpty()) {
-            // Note: This total is also temporary as it doesn't use quantity.
-            val total = finalCartProducts.sumOf { it.price }
-            binding.tvTotalPrice.text = "$${String.format("%.2f", total)}"
-        } else {
-            binding.tvTotalPrice.text = "$0.00"
+        var total = 0.0
+        if (cartItems.isNotEmpty() && finalCartProducts.isNotEmpty()) {
+            val productMap = finalCartProducts.associateBy { it.id }
+            total = cartItems.sumOf { cartItem ->
+                val product = productMap[cartItem.shirtId]
+                (product?.price ?: 0.0) * cartItem.quantity
+            }
         }
+        binding.tvTotalPrice.text = "$${String.format("%.2f", total)}"
     }
 }

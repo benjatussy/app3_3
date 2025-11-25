@@ -16,11 +16,21 @@ class OrderAdapter(
     inner class OrderViewHolder(private val binding: ItemOrderBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(order: Order) {
             binding.tvOrderId.text = "Pedido #${order.id}"
-            binding.tvOrderUserName.text = "Cliente: ${order.userName}"
-            binding.tvOrderTotal.text = "Total: $${order.total}"
+
+            if (order.userName != null) {
+                binding.tvOrderUserName.text = "Cliente: ${order.userName}"
+            } else {
+                binding.tvOrderUserName.text = "ID Cliente: ${order.userId}"
+            }
+
+            if (order.total != null) {
+                binding.tvOrderTotal.text = "Total: $${String.format("%.2f", order.total)}"
+            } else {
+                binding.tvOrderTotal.text = "Total: N/A"
+            }
+
             binding.tvOrderStatus.text = "Estado: ${order.status}"
 
-           
             if (order.status.equals("pendiente", ignoreCase = true)) {
                 binding.layoutOrderActions.visibility = View.VISIBLE
                 binding.btnAcceptOrder.setOnClickListener { onAcceptClick(order) }

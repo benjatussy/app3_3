@@ -77,13 +77,12 @@ class OrderListActivity : AppCompatActivity() {
             return
         }
 
+        val newStatus = if (accepted) "aceptado" else "rechazado"
+
         lifecycleScope.launch {
             try {
-                val response = if (accepted) {
-                    apiService.acceptOrder("Bearer $token", orderId)
-                } else {
-                    apiService.rejectOrder("Bearer $token", orderId)
-                }
+                val requestBody = mapOf("status" to newStatus)
+                val response = apiService.updateOrderStatus("Bearer $token", orderId, requestBody)
 
                 if (response.isSuccessful) {
                     Toast.makeText(this@OrderListActivity, "Pedido actualizado", Toast.LENGTH_SHORT).show()

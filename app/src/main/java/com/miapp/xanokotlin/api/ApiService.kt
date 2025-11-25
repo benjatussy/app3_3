@@ -31,7 +31,7 @@ interface ApiService {
     @DELETE("user/{user_id}")
     suspend fun deleteUser(@Header("Authorization") token: String, @Path("user_id") userId: Int): Response<Unit>
 
-    @PATCH("user/status/{user_id}") // <-- Endpoint de tu imagen
+    @PATCH("user/status/{user_id}")
     suspend fun updateUserStatus(
         @Header("Authorization") token: String,
         @Path("user_id") userId: Int,
@@ -62,14 +62,14 @@ interface ApiService {
     ): Response<UploadImageResponse>
 
     // --- ORDERS --- //
+    @POST("order")
+    suspend fun createOrder(@Header("Authorization") token: String, @Body request: CreateOrderRequest): Response<Order>
+
     @GET("orders")
     suspend fun getOrders(@Header("Authorization") token: String): Response<List<Order>>
 
-    @POST("order/{id}/accept")
-    suspend fun acceptOrder(@Header("Authorization") token: String, @Path("id") orderId: Int): Response<Order>
-
-    @POST("order/{id}/reject")
-    suspend fun rejectOrder(@Header("Authorization") token: String, @Path("id") orderId: Int): Response<Order>
+    @PATCH("order/{order_id}")
+    suspend fun updateOrderStatus(@Header("Authorization") token: String, @Path("order_id") orderId: Int, @Body status: Map<String, String>): Response<Order>
 
     // --- CART --- //
     @GET("cart")
